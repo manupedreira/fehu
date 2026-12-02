@@ -26,19 +26,28 @@ Coverage of the v1 exchanges (UCITS ETFs included), low-latency quotes, daily hi
 
 The lowest EODHD tier covering live prices, dividends and calendar is probably the full plan (about 100 USD a month). This must be checked.
 
-## 4. Pending live test
+## 4. Live test of EODHD (free plan, 2 Dec 2026)
 
-With a free EODHD key (20 calls a day), check:
+Run with `go run ./cmd/providercheck`. It reads the key from `.env` and never prints it. The free plan allows 20 calls a day.
 
-1. `exchanges-list`: that Xetra, Euronext Paris, Amsterdam and Lisbon, Milan, London, Madrid, NYSE and Nasdaq exist.
-2. A global ACWI-type UCITS ETF by ISIN, on Xetra and on London.
-3. A quote, with its delay measured against a public source.
-4. Dividends of a Spanish, a German and a US stock, with ex and payment dates.
-5. Earnings calendar and news per instrument.
-6. Which plan includes each of the above.
-
-If anything fails, repeat with Twelve Data.
+| Check | Result |
+|---|---|
+| Exchange list | 70 exchanges. Madrid (`MC`), Xetra, Paris (`PA`), Amsterdam (`AS`), Lisbon (`LS`) and London (`LSE`) are present. The US is a single code, `US`, covering NYSE and Nasdaq |
+| Milan | Not found. The exchange is absent from the list and `ENEL.MI` returns "Ticker Not Found". It may need a paid plan or may not be offered |
+| Quotes | Work for Spain, Germany, the Netherlands, London and the US. They are **delayed by about 15 minutes** on the free plan |
+| UCITS ETFs | A search by ISIN finds the listings of a global ACWI-type ETF on Xetra, London, Amsterdam and Swiss venues |
+| Daily history | 255 bars for a Spanish stock over one year, enough for volatility (60 needed) |
+| Dividends | Ex-date, payment date, amount and currency are returned, for Spanish and US stocks |
+| Earnings calendar | **Blocked on the free plan**: "Only EOD data allowed for free users" |
+| News | Not tested; it costs 5 calls per request |
 
 ## 5. Decision
 
-Pending the test. When finished, record the chosen provider and plan here.
+EODHD is viable for the core of the system on the free plan, with these known limits:
+
+- **Quote delay of about 15 minutes.** Simulated fills are slightly optimistic, and the watcher reacts to moves with that delay. This is recorded as a known bias.
+- **No Milan.** The universe cannot include Milan with this provider unless a paid plan offers it.
+- **No earnings calendar on the free plan.** The agent can run without it, since it only enriches the agenda. A paid plan or another source can add it later.
+- **20 calls a day** is enough for tests, not for a running system. Quotes for the whole universe, history for the screen and news will need a paid plan.
+
+The adapter is written against the `MarketDataProvider` interface, so a different provider can replace it. The next check is a paid-plan trial that covers real-time quotes, the earnings calendar, news and Milan.
