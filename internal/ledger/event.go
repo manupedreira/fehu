@@ -52,6 +52,7 @@ type OrderCreated struct {
 	Quantity     int64
 	OrderType    string
 	LimitPrice   *decimal.Decimal
+	PlacedAt     time.Time `json:",omitempty"`
 }
 
 type OrderRejected struct {

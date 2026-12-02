@@ -86,6 +86,8 @@ type Agent struct {
 	MinCandidates        int
 	MaxCandidates        int
 	MaxTokensPerReview   int
+	Command              []string // program and arguments that start the agent; empty until the user sets one
+	TimeoutMinutes       int
 }
 
 // Screen tunes the weekly quantitative screen. Zero means "no limit" for the
@@ -126,6 +128,7 @@ func WithTechnicalDefaults() Config {
 			MinCandidates:        20,
 			MaxCandidates:        30,
 			MaxTokensPerReview:   200_000,
+			TimeoutMinutes:       15,
 		},
 	}
 }
@@ -210,6 +213,7 @@ func (c Config) Validate() error {
 		"triggers.newsSeverityLevel must be within 1..3")
 
 	check(c.Agent.MinCandidates <= c.Agent.MaxCandidates, "agent candidate range is inverted")
+	check(c.Agent.TimeoutMinutes >= 1, "agent.timeoutMinutes must be at least 1")
 
 	check(c.Screen.LookbackDays >= 100, "screen.lookbackDays must be at least 100")
 	check(c.Screen.MinBars >= 61, "screen.minBars must be at least 61 to estimate volatility")

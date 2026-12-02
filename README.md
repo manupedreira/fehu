@@ -59,7 +59,7 @@ Early development. The foundations are in place; the product is not.
 | F0 | Repository, typed configuration, data provider evaluation | In progress |
 | F1 | Event ledger, FIFO lots, fees, FX, dividends, rebuild from events | Done |
 | F2 | Data adapters, universe, quantitative screen, risk classes, rules engine | In progress: rules engine, risk classes and universe done; data adapters (Yahoo, EODHD, ECB) and market calendar done; quantitative screen done; universe generation from a provider is next |
-| F3 | Agent, validation loop, journal, scheduler | In progress: agent protocol, response validator, read-only tools and journal done; the Python agent and the scheduler are next |
+| F3 | Agent, validation loop, journal, scheduler | In progress: protocol, tools, journal, simulated executor, review runner and scheduler done and tested with a scripted agent. The Python agent with Claude is the only part missing |
 | F4 | Watcher, daily report, notifications, system service | Planned |
 | F5 | Dry run and launch | Planned |
 

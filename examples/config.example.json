@@ -80,7 +80,9 @@
     "RecentJournalEntries": 10,
     "MinCandidates": 20,
     "MaxCandidates": 30,
-    "MaxTokensPerReview": 200000
+    "MaxTokensPerReview": 200000,
+    "Command": ["python", "-m", "fehu_agent"],
+    "TimeoutMinutes": 15
   },
   "Screen": {
     "LookbackDays": 400,

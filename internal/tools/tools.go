@@ -428,38 +428,11 @@ func (t *toolbox) checkOrders(ctx context.Context, args json.RawMessage) (any, e
 	if err := decode(args, &in); err != nil {
 		return nil, err
 	}
-	state := t.d.State()
-	instruments := map[string]universe.Instrument{}
-	quotes := map[string]rules.Quote{}
-	need := map[string]bool{}
-	for _, position := range state.OpenPositions() {
-		need[position.InstrumentID] = true
-	}
-	var orders []rules.Order
+	orders := make([]rules.Order, 0, len(in.Orders))
 	for _, o := range in.Orders {
-		need[o.InstrumentID] = true
 		orders = append(orders, rules.Order{InstrumentID: o.InstrumentID, Side: o.Side, Quantity: o.Quantity})
 	}
-	unknown := map[string]string{}
-	for id := range need {
-		p, err := t.price(ctx, id)
-		if err != nil {
-			unknown[id] = err.Error()
-			continue
-		}
-		instruments[id] = p.instrument
-		quotes[id] = rules.Quote{Price: p.quote.Price, FXRate: p.fx}
-	}
-
-	scheduled := 0
-	if t.d.ScheduledTradesToday != nil {
-		scheduled = t.d.ScheduledTradesToday()
-	}
-	decisions := t.d.Engine.Evaluate(rules.Input{
-		State: state, Instruments: instruments, Quotes: quotes, Filter: t.d.Filter,
-		BenchmarkCountryWeightsPct: t.d.BenchmarkCountryWeightsPct, Now: t.d.Now(), Location: t.d.Location,
-		ReviewKind: t.d.ReviewKind, ScheduledTradesToday: scheduled,
-	}, orders)
+	decisions, unknown := Evaluate(ctx, t.d, orders)
 
 	rows := make([]map[string]any, 0, len(decisions))
 	for _, d := range decisions {
@@ -477,4 +450,40 @@ func (t *toolbox) checkOrders(ctx context.Context, args json.RawMessage) (any, e
 		rows = append(rows, row)
 	}
 	return map[string]any{"results": rows}, nil
+}
+
+// Evaluate runs orders together through the rules engine against the current
+// portfolio and live quotes. The second result explains instruments that could
+// not be priced; the engine rejects their orders.
+func Evaluate(ctx context.Context, d Deps, orders []rules.Order) ([]rules.Decision, map[string]string) {
+	t := &toolbox{d}
+	state := d.State()
+	instruments := map[string]universe.Instrument{}
+	quotes := map[string]rules.Quote{}
+	need := map[string]bool{}
+	for _, position := range state.OpenPositions() {
+		need[position.InstrumentID] = true
+	}
+	for _, o := range orders {
+		need[o.InstrumentID] = true
+	}
+	unknown := map[string]string{}
+	for id := range need {
+		p, err := t.price(ctx, id)
+		if err != nil {
+			unknown[id] = err.Error()
+			continue
+		}
+		instruments[id] = p.instrument
+		quotes[id] = rules.Quote{Price: p.quote.Price, FXRate: p.fx}
+	}
+	scheduled := 0
+	if d.ScheduledTradesToday != nil {
+		scheduled = d.ScheduledTradesToday()
+	}
+	return d.Engine.Evaluate(rules.Input{
+		State: state, Instruments: instruments, Quotes: quotes, Filter: d.Filter,
+		BenchmarkCountryWeightsPct: d.BenchmarkCountryWeightsPct, Now: d.Now(), Location: d.Location,
+		ReviewKind: d.ReviewKind, ScheduledTradesToday: scheduled,
+	}, orders), unknown
 }

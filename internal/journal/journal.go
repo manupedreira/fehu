@@ -49,6 +49,7 @@ const timeLayout = time.RFC3339Nano
 
 // Entry kinds.
 const (
+	KindJob            = "JOB"
 	KindReview         = "REVIEW"
 	KindThesisOpened   = "THESIS_OPENED"
 	KindThesisReviewed = "THESIS_REVIEWED"
@@ -118,7 +119,7 @@ type pending struct {
 func (j *Journal) RecordReview(ctx context.Context, at time.Time, rec ReviewRecord, result *agent.Result) error {
 	items := []pending{{KindReview, "", rec}}
 	if result != nil {
-		items = append(items, decisionEntries(rec.ID, *result)...)
+		items = append(items, decisionEntries(rec.Kind, *result)...)
 	}
 	tx, err := j.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -138,7 +139,7 @@ func (j *Journal) RecordReview(ctx context.Context, at time.Time, rec ReviewReco
 	return tx.Commit()
 }
 
-func decisionEntries(reviewID string, result agent.Result) []pending {
+func decisionEntries(reviewKind string, result agent.Result) []pending {
 	var items []pending
 	bySource := map[string]int{}
 	for i, order := range result.Orders {
@@ -159,7 +160,7 @@ func decisionEntries(reviewID string, result agent.Result) []pending {
 	}
 	for i, order := range result.Orders {
 		decision := result.Decisions[i]
-		base := map[string]any{"source": order.Source, "side": order.Side, "quantity": order.Quantity, "orderType": order.OrderType, "rationale": order.Rationale}
+		base := map[string]any{"reviewKind": reviewKind, "source": order.Source, "side": order.Side, "quantity": order.Quantity, "orderType": order.OrderType, "rationale": order.Rationale}
 		if decision.Accepted() {
 			items = append(items, pending{KindOrderAccepted, order.InstrumentID, base})
 			if order.Thesis != nil && order.Side == ledger.Buy {
@@ -317,4 +318,31 @@ func (j *Journal) TranscriptOf(ctx context.Context, reviewID string) ([]string, 
 		out = append(out, direction+" "+strings.TrimSpace(line))
 	}
 	return out, rows.Err()
+}
+
+// RecordJob marks a scheduled slot as handled (run, skipped or missed) so it
+// is never repeated after a restart.
+func (j *Journal) RecordJob(ctx context.Context, at time.Time, id, outcome, detail string) error {
+	payload, _ := json.Marshal(map[string]string{"outcome": outcome, "detail": detail})
+	_, err := j.db.ExecContext(ctx, `INSERT INTO entries(at, review_id, kind, instrument_id, payload) VALUES (?,?,?,?,?)`,
+		at.UTC().Format(timeLayout), id, KindJob, "", string(payload))
+	return err
+}
+
+// Handled reports whether anything has been recorded under the id: a review
+// or a job.
+func (j *Journal) Handled(ctx context.Context, id string) (bool, error) {
+	var n int
+	err := j.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM entries WHERE review_id = ? AND kind IN (?,?)`, id, KindReview, KindJob).Scan(&n)
+	return n > 0, err
+}
+
+// CountAccepted counts orders the rules engine accepted in reviews of the
+// given kind within [from, to). It backs the scheduled-review quota.
+func (j *Journal) CountAccepted(ctx context.Context, reviewKind string, from, to time.Time) (int, error) {
+	var n int
+	err := j.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM entries WHERE kind = ? AND at >= ? AND at < ?
+		AND json_extract(payload, '$.reviewKind') = ?`, KindOrderAccepted,
+		from.UTC().Format(timeLayout), to.UTC().Format(timeLayout), reviewKind).Scan(&n)
+	return n, err
 }

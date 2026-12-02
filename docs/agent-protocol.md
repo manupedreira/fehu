@@ -55,3 +55,23 @@ All tools are read-only and return numbers computed by the service, so the agent
 ## Journal
 
 `internal/journal` is the manager's memory, in its own append-only database apart from the ledger. After each review the service stores the review (outcome, market view, tokens), every position review, accepted and refused orders with their reasons, the cash decision and the theses opened and closed. A thesis opens when a purchase is accepted and closes when a full sale is accepted. A refused sale leaves it open. The full transcript of each conversation is stored too, for audit.
+
+## Running a review
+
+`internal/review` runs one review from start to end:
+
+1. It fills the orders left pending by earlier reviews, so the agent sees the real portfolio.
+2. It starts the agent (`Agent.Command`) and sends the snapshot: the mandate, the portfolio, the candidates, the journal and the state of the markets.
+3. It serves the tools and validates the proposal as described above, within `Agent.TimeoutMinutes`.
+4. Accepted orders become pending orders in the ledger and refused ones are recorded as rejected, both with their reasons. The review, its decisions and the full transcript go to the journal.
+5. Orders that can execute now are filled. Every placed, filled, rejected or expired order produces a notification.
+
+A failed review (no agent configured, a crash, a timeout, a bad proposal after the retries) is journaled and notified at high priority. The service keeps running.
+
+## Simulated execution
+
+`internal/executor` fills market orders at the current quote plus the configured slippage once the exchange is open, and charges the brokerage and FX costs. A limit order fills when the price touches its limit and expires at the end of its first session. An order that no longer fits at fill time, for example because the price rose beyond the available cash, is rejected with that reason. Quotes from the free sources are delayed, which makes fills slightly optimistic.
+
+## Scheduler
+
+`internal/scheduler` looks at the clock every 30 seconds and handles every slot of yesterday and today that is due and not yet recorded: the daily reviews and the weekly screen. A review that starts within 2 minutes of its slot runs. After a restart or a stall, a review up to `Recovery.MaxMissedReviewAgeMinutes` late runs only if one of the universe's exchanges is open. Otherwise the slot is recorded as missed and a high-priority notification is sent. Stale reviews are never replayed. Days on which none of the universe's exchanges opens are skipped. Every slot is recorded in the journal, so a restart never repeats one.
