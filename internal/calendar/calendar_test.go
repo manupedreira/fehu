@@ -1,6 +1,7 @@
 package calendar_test
 
 import (
+	"os"
 	"testing"
 	"time"
 
@@ -70,5 +71,66 @@ func TestNextOpen(t *testing.T) {
 	}
 	if !c.NextOpen("ZZ", utc(2026, 12, 1, 0, 0)).IsZero() {
 		t.Error("unknown exchange should give zero time")
+	}
+}
+
+func TestOverrides(t *testing.T) {
+	c, _ := calendar.New()
+	err := c.Apply(calendar.Overrides{
+		Closures:    []calendar.Day{{Exchange: "US", Date: "2026-12-01"}},
+		Openings:    []calendar.Day{{Exchange: "XETRA", Date: "2026-12-26"}},
+		EarlyCloses: []calendar.EarlyClose{{Exchange: "PA", Date: "2026-12-24", Close: "14:00"}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.IsOpen("US", utc(2026, 12, 1, 15, 0)) {
+		t.Error("closure ignored")
+	}
+	if !c.IsOpen("XETRA", utc(2026, 12, 26, 10, 0)) {
+		t.Error("forced opening ignored")
+	}
+	if !c.IsOpen("PA", utc(2026, 12, 24, 12, 59)) || c.IsOpen("PA", utc(2026, 12, 24, 13, 0)) {
+		t.Error("early close ignored") // 14:00 Paris = 13:00 UTC
+	}
+	if err := c.Apply(calendar.Overrides{Closures: []calendar.Day{{Exchange: "ZZ", Date: "2026-12-01"}}}); err == nil {
+		t.Error("unknown exchange accepted")
+	}
+	if err := c.Apply(calendar.Overrides{Closures: []calendar.Day{{Exchange: "US", Date: "soon"}}}); err == nil {
+		t.Error("bad date accepted")
+	}
+}
+
+func TestLoadOverrides(t *testing.T) {
+	missing, err := calendar.LoadOverrides(t.TempDir() + "/none.json")
+	if err != nil || len(missing.Closures) != 0 {
+		t.Errorf("missing file: %+v %v", missing, err)
+	}
+	path := t.TempDir() + "/calendar.json"
+	os.WriteFile(path, []byte(`{"Closures":[{"Exchange":"US","Date":"2026-01-09"}]}`), 0o600)
+	o, err := calendar.LoadOverrides(path)
+	if err != nil || len(o.Closures) != 1 {
+		t.Errorf("load: %+v %v", o, err)
+	}
+	os.WriteFile(path, []byte(`{"Typo":[]}`), 0o600)
+	if _, err := calendar.LoadOverrides(path); err == nil {
+		t.Error("unknown field accepted")
+	}
+}
+
+func TestConcurrentUse(t *testing.T) {
+	c, _ := calendar.New()
+	done := make(chan bool)
+	for i := 0; i < 8; i++ {
+		go func(i int) {
+			for y := 2020; y < 2040; y++ {
+				c.IsOpen("US", utc(y, 6, 1+i, 15, 0))
+				c.NextOpen("LSE", utc(y, 12, 20, 0, 0))
+			}
+			done <- true
+		}(i)
+	}
+	for i := 0; i < 8; i++ {
+		<-done
 	}
 }

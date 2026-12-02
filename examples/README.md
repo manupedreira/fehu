@@ -4,6 +4,7 @@
 
 - `config.example.json`: every setting `fehu` needs. Copy it to `config.json` and change it.
 - `universe.example.json`: the instruments you allow and deny. Copy it to `universe.json`.
+- `calendar.example.json`: optional corrections to the built-in market calendar (extra closures, forced openings, early closes). Copy it to `calendar.json`. Without it the rule-based calendar is used as is.
 
 The values in these files are illustrations taken from the example mandate the project started from. They are not recommendations, they are not financial advice, and nothing in the code depends on them. Your own `config.json` and `universe.json` are ignored by git.
 

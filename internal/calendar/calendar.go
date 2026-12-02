@@ -9,7 +9,12 @@
 package calendar
 
 import (
+	"bytes"
+	"encoding/json"
+	"errors"
 	"fmt"
+	"os"
+	"sync"
 	"time"
 	_ "time/tzdata" // exchange zones must resolve on machines without a zone database (Windows)
 )
@@ -22,6 +27,11 @@ type exchange struct {
 	loc        *time.Location
 	cache      map[int]map[time.Time]bool
 	registered string
+
+	mu     sync.Mutex
+	closed map[time.Time]bool
+	forced map[time.Time]bool
+	early  map[time.Time][2]int
 }
 
 // Calendar implements data.MarketCalendar.
@@ -48,6 +58,7 @@ func New() (*Calendar, error) {
 			return nil, fmt.Errorf("calendar: load zone %s: %w", e.zone, err)
 		}
 		e.loc, e.registered, e.cache = loc, code, map[int]map[time.Time]bool{}
+		e.closed, e.forced, e.early = map[time.Time]bool{}, map[time.Time]bool{}, map[time.Time][2]int{}
 		c.exchanges[code] = e
 	}
 	return c, nil
@@ -55,6 +66,14 @@ func New() (*Calendar, error) {
 
 func (e *exchange) tradingDay(year int, month time.Month, day int) bool {
 	date := time.Date(year, month, day, 0, 0, 0, 0, time.UTC)
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.closed[date] {
+		return false
+	}
+	if e.forced[date] {
+		return true
+	}
 	if wd := date.Weekday(); wd == time.Saturday || wd == time.Sunday {
 		return false
 	}
@@ -64,6 +83,15 @@ func (e *exchange) tradingDay(year int, month time.Month, day int) bool {
 		e.cache[year] = set
 	}
 	return !set[date]
+}
+
+func (e *exchange) closeAt(year int, month time.Month, day int) [2]int {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if hm, ok := e.early[time.Date(year, month, day, 0, 0, 0, 0, time.UTC)]; ok {
+		return hm
+	}
+	return e.close
 }
 
 func (e *exchange) at(year int, month time.Month, day int, hm [2]int) time.Time {
@@ -82,7 +110,7 @@ func (c *Calendar) IsOpen(code string, at time.Time) bool {
 	if !e.tradingDay(y, m, d) {
 		return false
 	}
-	return !local.Before(e.at(y, m, d, e.open)) && local.Before(e.at(y, m, d, e.close))
+	return !local.Before(e.at(y, m, d, e.open)) && local.Before(e.at(y, m, d, e.closeAt(y, m, d)))
 }
 
 // NextOpen returns the next session start strictly after the instant, or the
@@ -210,4 +238,92 @@ func usMarkets(y int) map[time.Time]bool {
 	observed(date(y, 7, 4), false)
 	observed(date(y, 12, 25), false)
 	return set
+}
+
+// Overrides are the user's corrections to the built-in rules, loaded from an
+// optional calendar.json. Dates are local dates of the exchange (YYYY-MM-DD).
+type Overrides struct {
+	// Closures are days the exchange is closed although the rules say open.
+	Closures []Day
+	// Openings are days the exchange is open although the rules say closed.
+	Openings []Day
+	// EarlyCloses are shortened sessions; Close is a local "HH:MM".
+	EarlyCloses []EarlyClose
+}
+
+type Day struct {
+	Exchange string
+	Date     string
+}
+
+type EarlyClose struct {
+	Exchange string
+	Date     string
+	Close    string
+}
+
+// LoadOverrides reads an overrides file. A missing file means no overrides.
+func LoadOverrides(path string) (Overrides, error) {
+	raw, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return Overrides{}, nil
+	}
+	if err != nil {
+		return Overrides{}, fmt.Errorf("read calendar overrides: %w", err)
+	}
+	var o Overrides
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&o); err != nil {
+		return Overrides{}, fmt.Errorf("parse calendar overrides: %w", err)
+	}
+	return o, nil
+}
+
+// Apply adds the overrides. It is safe to call while the calendar is in use.
+func (c *Calendar) Apply(o Overrides) error {
+	target := func(code, text string) (*exchange, time.Time, error) {
+		e, ok := c.exchanges[code]
+		if !ok {
+			return nil, time.Time{}, fmt.Errorf("calendar override: unknown exchange %q", code)
+		}
+		d, err := time.Parse("2006-01-02", text)
+		if err != nil {
+			return nil, time.Time{}, fmt.Errorf("calendar override: bad date %q", text)
+		}
+		return e, d, nil
+	}
+	for _, day := range o.Closures {
+		e, d, err := target(day.Exchange, day.Date)
+		if err != nil {
+			return err
+		}
+		e.mu.Lock()
+		e.closed[d] = true
+		e.mu.Unlock()
+	}
+	for _, day := range o.Openings {
+		e, d, err := target(day.Exchange, day.Date)
+		if err != nil {
+			return err
+		}
+		e.mu.Lock()
+		delete(e.closed, d)
+		e.forced[d] = true
+		e.mu.Unlock()
+	}
+	for _, early := range o.EarlyCloses {
+		e, d, err := target(early.Exchange, early.Date)
+		if err != nil {
+			return err
+		}
+		t, err := time.Parse("15:04", early.Close)
+		if err != nil {
+			return fmt.Errorf("calendar override: bad time %q", early.Close)
+		}
+		e.mu.Lock()
+		e.early[d] = [2]int{t.Hour(), t.Minute()}
+		e.mu.Unlock()
+	}
+	return nil
 }
