@@ -37,4 +37,21 @@ Every line in both directions is stored for audit (`Session.Audit`).
 
 ## Tools
 
-The service decides which tools exist. The planned set is quote, history, news, dividends and earnings, the screen, risk and concentration calculations, a dry-run of the rules for a draft order, and the manager's own journal. All are read-only and return numbers computed by the service, so the agent never invents a price or a return.
+All tools are read-only and return numbers computed by the service, so the agent never invents a price or a return. They are built per review in `internal/tools`.
+
+| Tool | Returns |
+|---|---|
+| `get_portfolio` | Cash, positions with cost, price, weight and risk class, weights by country and sector, average risk class, pending orders and the remaining trade quota |
+| `get_quote` | Latest price in its currency and in EUR, with the data delay |
+| `get_history` | Daily closes plus volatility, risk class, returns and drawdown |
+| `get_agenda` | Dividends of the last 12 months and upcoming earnings (earnings may be unavailable) |
+| `get_news` | Recent news, or `available: false` when no news source is configured |
+| `get_candidates` | The weekly screen's ranked candidates with their metrics |
+| `check_orders` | Dry run of draft orders through the rules engine, with each violation. Nothing is placed |
+| `get_journal` | Open theses with their invalidation conditions and the latest reviews |
+| `get_market_status` | Whether each exchange is open and when it next opens |
+| `get_fx` | EUR value of one unit of a currency (ECB) |
+
+## Journal
+
+`internal/journal` is the manager's memory, in its own append-only database apart from the ledger. After each review the service stores the review (outcome, market view, tokens), every position review, accepted and refused orders with their reasons, the cash decision and the theses opened and closed. A thesis opens when a purchase is accepted and closes when a full sale is accepted. A refused sale leaves it open. The full transcript of each conversation is stored too, for audit.
