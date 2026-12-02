@@ -51,3 +51,17 @@ EODHD is viable for the core of the system on the free plan, with these known li
 - **20 calls a day** is enough for tests, not for a running system. Quotes for the whole universe, history for the screen and news will need a paid plan.
 
 The adapter is written against the `MarketDataProvider` interface, so a different provider can replace it. The next check is a paid-plan trial that covers real-time quotes, the earnings calendar, news and Milan.
+
+## 6. Free-first combination (decided 2 Dec 2026)
+
+No paid plan is bought until the first month shows the system works. Sources are combined behind `MarketDataProvider`:
+
+| Source | Role | Caveats |
+|---|---|---|
+| Yahoo Finance (unofficial chart endpoint, no key) | Volume: quotes, daily history and ex-dates for the whole universe, including Milan | Unofficial: terms of service restrict use and the endpoint can change or block without notice. Quotes can be delayed. Fine for a paper-trading research project, not a commitment |
+| EODHD free plan | Verification and gaps: ISIN search, instrument metadata, payment dates of dividends, cross-check of Yahoo prices | 20 calls a day, enforced by a local budget (`ErrBudgetExhausted`). Quotes delayed about 15 minutes. No earnings calendar and no Milan |
+| ECB daily reference rates | FX rates to EUR | Daily fixing only, published around 16:00 CET |
+
+`internal/data/router` tries the sources in order for each call and falls through on unsupported, not found, exhausted budget or network error. `CrossCheck` compares the first two quotes and flags a gap above a tolerance, so a bad Yahoo price is noticed. Earnings dates and news remain open until a free source or a paid plan covers them.
+
+Known bias: delayed quotes make simulated fills slightly optimistic. It is recorded and revisited with real-time data.
