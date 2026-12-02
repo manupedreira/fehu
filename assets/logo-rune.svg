@@ -7,8 +7,8 @@
       <stop offset="1" stop-color="#E8890C"/>
     </linearGradient>
     <linearGradient id="rose" gradientUnits="userSpaceOnUse" x1="-9" y1="72" x2="48" y2="-72">
-      <stop offset="0" stop-color="#FF3D8B" stop-opacity="0.8"/>
-      <stop offset="0.5" stop-color="#FF3D8B" stop-opacity="0"/>
+      <stop offset="0" stop-color="#FF3D8B" stop-opacity="0.4"/>
+      <stop offset="0.4" stop-color="#FF3D8B" stop-opacity="0"/>
     </linearGradient>
     <linearGradient id="sheen" gradientUnits="userSpaceOnUse" x1="-9" y1="-72" x2="30" y2="20">
       <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.4"/>
@@ -20,6 +20,5 @@
     <use href="#rune" fill="url(#gold)"/>
     <use href="#rune" fill="url(#rose)"/>
     <use href="#rune" fill="url(#sheen)"/>
-    <use href="#rune" fill="none" stroke="#FFFFFF" stroke-opacity="0.5" stroke-width="1.4" stroke-linejoin="miter"/>
   </g>
 </svg>
