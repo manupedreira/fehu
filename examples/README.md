@@ -8,6 +8,10 @@
 
 The values in these files are illustrations taken from the example mandate the project started from. They are not recommendations, they are not financial advice, and nothing in the code depends on them. Your own `config.json` and `universe.json` are ignored by git.
 
+## The screen
+
+The `Screen` section of `config.json` tunes the weekly screen: the highest risk class a candidate may have, the minimum average daily traded value in EUR, and how much of the candidate list one country or sector may take. Zero means no limit. `go run ./cmd/screencheck` runs it once over a small sample with real Yahoo data.
+
 ## Things you must replace
 
 - `Mandate.BenchmarkISIN`: the instrument your results are compared against.

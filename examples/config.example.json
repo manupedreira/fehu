@@ -81,5 +81,14 @@
     "MinCandidates": 20,
     "MaxCandidates": 30,
     "MaxTokensPerReview": 200000
+  },
+  "Screen": {
+    "LookbackDays": 400,
+    "MinBars": 240,
+    "Workers": 4,
+    "MaxRiskClass": 6,
+    "MinDailyTradedValue": 500000,
+    "MaxSharePerCountryPct": 40,
+    "MaxSharePerSectorPct": 25
   }
 }

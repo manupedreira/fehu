@@ -88,6 +88,18 @@ type Agent struct {
 	MaxTokensPerReview   int
 }
 
+// Screen tunes the weekly quantitative screen. Zero means "no limit" for the
+// user-defined fields; the technical fields have defaults.
+type Screen struct {
+	LookbackDays          int     // calendar days of history requested
+	MinBars               int     // fewer daily bars than this excludes the instrument
+	Workers               int     // concurrent history requests
+	MaxRiskClass          int     // 0 = any class may be a candidate
+	MinDailyTradedValue   float64 // average daily traded value in EUR, 0 = no filter
+	MaxSharePerCountryPct float64 // cap of candidates per country, 0 = no cap
+	MaxSharePerSectorPct  float64 // cap of candidates per sector, 0 = no cap
+}
+
 type Config struct {
 	Timezone     string
 	BaseCurrency string
@@ -100,11 +112,13 @@ type Config struct {
 	Triggers     Triggers
 	Recovery     Recovery
 	Agent        Agent
+	Screen       Screen
 }
 
 func WithTechnicalDefaults() Config {
 	return Config{
 		Recovery: Recovery{MaxMissedReviewAgeMinutes: 120},
+		Screen:   Screen{LookbackDays: 400, MinBars: 240, Workers: 4},
 		Agent: Agent{
 			MaxSchemaRetries:     2,
 			MaxRuleRetries:       2,
@@ -196,6 +210,14 @@ func (c Config) Validate() error {
 		"triggers.newsSeverityLevel must be within 1..3")
 
 	check(c.Agent.MinCandidates <= c.Agent.MaxCandidates, "agent candidate range is inverted")
+
+	check(c.Screen.LookbackDays >= 100, "screen.lookbackDays must be at least 100")
+	check(c.Screen.MinBars >= 61, "screen.minBars must be at least 61 to estimate volatility")
+	check(c.Screen.Workers >= 1, "screen.workers must be at least 1")
+	check(c.Screen.MaxRiskClass >= 0 && c.Screen.MaxRiskClass <= 7, "screen.maxRiskClass must be within 0..7")
+	check(c.Screen.MinDailyTradedValue >= 0, "screen.minDailyTradedValue cannot be negative")
+	check(c.Screen.MaxSharePerCountryPct >= 0 && c.Screen.MaxSharePerCountryPct <= 100, "screen.maxSharePerCountryPct must be within 0..100")
+	check(c.Screen.MaxSharePerSectorPct >= 0 && c.Screen.MaxSharePerSectorPct <= 100, "screen.maxSharePerSectorPct must be within 0..100")
 
 	return errors.Join(errs...)
 }
