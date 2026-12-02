@@ -141,7 +141,7 @@ An earlier attempt failed because the agent only acted when asked. Mandatory rul
 ### 6.2 Events
 - `DEPOSIT`
 - `ORDER_CREATED`, `ORDER_REJECTED` (with reasons), `ORDER_FILLED`, `ORDER_EXPIRED`
-- `FEE`, `FX_CONVERSION`
+- `FEE`: standalone fees only (custody, for example). Brokerage fees and FX conversion costs are recorded inside the `ORDER_FILLED` or `DIVIDEND` event that caused them, so each cash movement is atomic and a fill can never exist without its costs
 - `DIVIDEND`: gross, source withholding, Spanish withholding, net
 - `CORPORATE_ACTION`: stock splits and reverse splits
 - `PORTFOLIO_RESET`: only to wipe the throwaway portfolio before launch

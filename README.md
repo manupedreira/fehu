@@ -51,7 +51,7 @@ Early development. The foundations are in place; the product is not.
 | Phase | Scope | Status |
 |---|---|---|
 | F0 | Repository, typed configuration, data provider evaluation | In progress |
-| F1 | Event ledger, FIFO lots, fees, FX, dividends, rebuild from events | Next |
+| F1 | Event ledger, FIFO lots, fees, FX, dividends, rebuild from events | Done |
 | F2 | Data adapters, universe, quantitative screen, risk classes, rules engine | Planned |
 | F3 | Agent, validation loop, journal, scheduler | Planned |
 | F4 | Watcher, daily report, notifications, system service | Planned |

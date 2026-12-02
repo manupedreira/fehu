@@ -10,6 +10,10 @@ All of them are configurable in `internal/config`. None is a hidden constant.
 | ETFs with no purchase fee | Empty ISIN list | What remains valid in 2027 after the promotion that ends on 31/12/2026 | Pending |
 | Source withholding | The table in `config.Withholding.ByCountry` | Rates by country | Pending |
 | Spanish withholding | 19% on foreign dividends | The exact calculation base | Pending |
+| Brokerage fee in foreign currency | The fee is computed in the trade currency and converted at the trade FX rate, with no extra conversion spread. The 0.5% applies to the trade principal only | Whether the broker also charges the spread on the fee | Pending |
+| Brokerage cap | 20 per trade, only below 50,000 | Behaviour at 50,000 and above | Pending |
+| Spanish withholding on foreign dividends | 19% of the gross amount, in addition to the source withholding, and none on Spanish dividends | How the broker credits the double taxation deduction | Pending |
+| Stock splits | Only integer ratios that leave no fractional lot; others are rejected | How the broker settles fractions (cash in lieu) | Pending |
 | Fractions | Not allowed | Whether the broker allows them | Pending |
 | Settlement | Not modelled; sale proceeds are available at once | When sale proceeds become usable | Pending |
 | Market data latency | Free or short-delay plan, recorded as a known bias | Measured delay before phase F3 | Pending |

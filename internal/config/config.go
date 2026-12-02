@@ -46,7 +46,9 @@ type TradeQuota struct {
 type Costs struct {
 	Brokerage                  FeeSchedule
 	ReducedBrokerage           *FeeSchedule
+	UseReducedBrokerage        bool
 	ReducedBrokerageFromTrades int
+	BrokerageCapBelowAmount    float64
 	FXConversionRate           float64
 	NoCommissionBuyISINs       []string
 	SimulatedSlippageRate      float64
@@ -127,7 +129,9 @@ func Default() Config {
 		Costs: Costs{
 			Brokerage:                  FeeSchedule{Fixed: 3, Rate: 0.001, Cap: 20},
 			ReducedBrokerage:           &FeeSchedule{Fixed: 1.5, Rate: 0.0005, Cap: 20},
+			UseReducedBrokerage:        false,
 			ReducedBrokerageFromTrades: 15,
+			BrokerageCapBelowAmount:    50_000,
 			FXConversionRate:           0.005,
 			SimulatedSlippageRate:      0.0005,
 		},
