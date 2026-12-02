@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/logo-rune.svg" alt="fehu" height="160">
+</p>
+
 # fehu
 
 An autonomous broker that manages a simulated portfolio against real market data, under the costs and rules of a real brokerage account.

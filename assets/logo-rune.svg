@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img">
+  <title>fehu</title>
+  <defs>
+    <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="-9" y1="-72" x2="48" y2="72">
+      <stop offset="0" stop-color="#FFDD80"/>
+      <stop offset="0.45" stop-color="#FFC94A"/>
+      <stop offset="1" stop-color="#E8890C"/>
+    </linearGradient>
+    <linearGradient id="rose" gradientUnits="userSpaceOnUse" x1="-9" y1="72" x2="48" y2="-72">
+      <stop offset="0" stop-color="#FF3D8B" stop-opacity="0.8"/>
+      <stop offset="0.5" stop-color="#FF3D8B" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="sheen" gradientUnits="userSpaceOnUse" x1="-9" y1="-72" x2="30" y2="20">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.4"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <polygon id="rune" points="-9,-56.25 9,-72 9,-37.875 48,-72 48,-48.08 9,-13.955 9,9.965 48,-24.16 48,-0.24 9,33.885 9,56.25 -9,72"/>
+  </defs>
+  <g transform="translate(76.6 100) scale(1.2)">
+    <use href="#rune" fill="url(#gold)"/>
+    <use href="#rune" fill="url(#rose)"/>
+    <use href="#rune" fill="url(#sheen)"/>
+    <use href="#rune" fill="none" stroke="#FFFFFF" stroke-opacity="0.5" stroke-width="1.4" stroke-linejoin="miter"/>
+  </g>
+</svg>
