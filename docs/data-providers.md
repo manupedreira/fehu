@@ -65,3 +65,16 @@ No paid plan is bought until the first month shows the system works. Sources are
 `internal/data/router` tries the sources in order for each call and falls through on unsupported, not found, exhausted budget or network error. `CrossCheck` compares the first two quotes and flags a gap above a tolerance, so a bad Yahoo price is noticed. Earnings dates and news remain open until a free source or a paid plan covers them.
 
 Known bias: delayed quotes make simulated fills slightly optimistic. It is recorded and revisited with real-time data.
+
+### Live test of the combination (2 Dec 2026)
+
+Run with `go run ./cmd/livecheck`.
+
+| Check | Result |
+|---|---|
+| Yahoo quotes | Work for Madrid, Xetra, Amsterdam, London, Milan and the US. Europe is delayed 15 minutes, the US is live |
+| Yahoo history and dividends | 256 daily bars and 4 dividends for SAN.MC |
+| ECB rates | USD, GBP and CHF returned as EUR per unit |
+| Yahoo vs EODHD | Gap of 0.02% (SAN.MC) and 0.06% (AAPL.US), so the cross-check tolerance can start at 1% |
+
+Note: the London ETF `ISAC.LSE` is quoted in USD by Yahoo, so the currency must come from the data, never be assumed from the exchange.
