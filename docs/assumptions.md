@@ -14,6 +14,10 @@ All of them are configurable in `internal/config`. None is a hidden constant.
 | Brokerage cap | 20 per trade, only below 50,000 | Behaviour at 50,000 and above | Pending |
 | Spanish withholding on foreign dividends | 19% of the gross amount, in addition to the source withholding, and none on Spanish dividends | How the broker credits the double taxation deduction | Pending |
 | Stock splits | Only integer ratios that leave no fractional lot; others are rejected | How the broker settles fractions (cash in lieu) | Pending |
+| Concentration base | Position, sector and country weights are measured against the total portfolio value, cash included. The average risk class is measured against the invested amount only | Whether sector and country limits should use the invested amount instead | Open |
+| Country limit | Applies to single stocks only. ETFs and ETNs have no country or sector, so they are exempt from those two limits | How to treat the country exposure of a global ETF | Open |
+| Sales and the rules | A sale is only checked against shares held and the trade quota. It is never blocked by concentration or universe limits, so a position can always be reduced | None | Decided |
+| Volatility history | At least 60 daily returns are needed; fewer raises an error and the instrument gets no risk class | Whether to fall back to the KID SRI for new listings | Open |
 | Fractions | Not allowed | Whether the broker allows them | Pending |
 | Settlement | Not modelled; sale proceeds are available at once | When sale proceeds become usable | Pending |
 | Market data latency | Free or short-delay plan, recorded as a known bias | Measured delay before phase F3 | Pending |
