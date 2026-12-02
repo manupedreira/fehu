@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Manager review response",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["marketView", "positionReviews", "newOrders", "cashDecision"],
+  "properties": {
+    "marketView": { "type": "string", "minLength": 1 },
+    "positionReviews": {
+      "type": "array",
+      "description": "Must cover every open position exactly once. The service checks this.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["instrumentId", "action", "rationale", "thesisStillValid"],
+        "properties": {
+          "instrumentId": { "type": "string", "minLength": 1 },
+          "action": { "enum": ["HOLD", "REDUCE", "SELL"] },
+          "quantity": { "type": "integer", "minimum": 1, "description": "Only for REDUCE: shares to sell, fewer than held." },
+          "rationale": { "type": "string", "minLength": 1 },
+          "thesisStillValid": { "type": "boolean" }
+        }
+      }
+    },
+    "newOrders": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["instrumentId", "side", "quantity", "orderType", "thesis", "horizon", "confidence", "invalidation"],
+        "properties": {
+          "instrumentId": { "type": "string", "minLength": 1 },
+          "side": { "enum": ["BUY", "SELL"] },
+          "quantity": { "type": "integer", "minimum": 1 },
+          "orderType": { "enum": ["MARKET", "LIMIT"] },
+          "limitPrice": { "type": "number", "exclusiveMinimum": 0, "description": "Required for LIMIT, forbidden for MARKET." },
+          "thesis": { "type": "string", "description": "Required (non-empty) for BUY." },
+          "horizon": { "type": "string", "description": "Required (non-empty) for BUY." },
+          "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+          "invalidation": { "type": "string", "description": "Required (non-empty) for BUY." }
+        }
+      }
+    },
+    "cashDecision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["action", "rationale"],
+      "properties": {
+        "action": { "enum": ["INVEST", "HOLD_CASH"], "description": "INVEST needs at least one BUY order." },
+        "rationale": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}
