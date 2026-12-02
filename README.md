@@ -58,7 +58,7 @@ Early development. The foundations are in place; the product is not.
 |---|---|---|
 | F0 | Repository, typed configuration, data provider evaluation | In progress |
 | F1 | Event ledger, FIFO lots, fees, FX, dividends, rebuild from events | Done |
-| F2 | Data adapters, universe, quantitative screen, risk classes, rules engine | In progress: rules engine, risk classes and universe done; data adapters and the screen need the provider |
+| F2 | Data adapters, universe, quantitative screen, risk classes, rules engine | In progress: rules engine, risk classes and universe done; data adapters (Yahoo, EODHD, ECB) and market calendar done; the quantitative screen is next |
 | F3 | Agent, validation loop, journal, scheduler | Planned |
 | F4 | Watcher, daily report, notifications, system service | Planned |
 | F5 | Dry run and launch | Planned |
