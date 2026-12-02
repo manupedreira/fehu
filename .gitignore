@@ -1,0 +1,13 @@
+/fehu
+/fehu.exe
+dist/
+.env
+*.db
+*.db-*
+data/
+logs/
+reports/
+backups/
+.venv/
+__pycache__/
+.DS_Store
