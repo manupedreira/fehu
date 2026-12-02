@@ -1,0 +1,85 @@
+{
+  "Timezone": "Europe/Madrid",
+  "BaseCurrency": "EUR",
+  "Mandate": {
+    "MonthlyDeposit": 1000,
+    "MinAnnualReturnPct": 9,
+    "BenchmarkISIN": "REPLACE-WITH-THE-ISIN-OF-YOUR-BENCHMARK",
+    "MaxCashPctBeforeJustification": 20,
+    "InvestDepositWithinBusinessDays": 5,
+    "IdleBusinessDaysBeforeAlert": 10,
+    "IdleBenchmarkMovePct": 3
+  },
+  "Risk": {
+    "MaxPortfolioRiskClass": 4,
+    "MaxPositionPct": 10,
+    "MaxHighRiskPositionPct": 5,
+    "HighRiskFromClass": 6,
+    "MaxSectorPct": 30,
+    "CountryPointsOverBenchmark": 15
+  },
+  "TradeQuota": {
+    "MaxPerDay": 5,
+    "MaxScheduled": 3
+  },
+  "Costs": {
+    "Brokerage": {
+      "Fixed": 3,
+      "Rate": 0.001,
+      "Cap": 20
+    },
+    "ReducedBrokerage": {
+      "Fixed": 1.5,
+      "Rate": 0.0005,
+      "Cap": 20
+    },
+    "UseReducedBrokerage": false,
+    "ReducedBrokerageFromTrades": 15,
+    "BrokerageCapBelowAmount": 50000,
+    "FXConversionRate": 0.005,
+    "NoCommissionBuyISINs": null,
+    "SimulatedSlippageRate": 0.0005
+  },
+  "Withholding": {
+    "SpanishRate": 0.19,
+    "ByCountry": {
+      "DE": 0.26375,
+      "ES": 0.19,
+      "FR": 0.25,
+      "IT": 0.26,
+      "NL": 0.15,
+      "PT": 0.25,
+      "UK": 0,
+      "US": 0.15
+    }
+  },
+  "Schedule": {
+    "MorningReport": "08:00",
+    "Reviews": [
+      "08:30",
+      "15:00",
+      "22:30"
+    ],
+    "WatcherFrom": "09:00",
+    "WatcherTo": "22:00",
+    "WatcherEveryMinutes": 10,
+    "WeeklyScreening": "SUN 22:00"
+  },
+  "Triggers": {
+    "PositionMovePct": 5,
+    "PositionMoveStdDevs": 3,
+    "BenchmarkMovePct": 3,
+    "NewsSeverityLevel": 3
+  },
+  "Recovery": {
+    "MaxMissedReviewAgeMinutes": 120
+  },
+  "Agent": {
+    "MaxSchemaRetries": 2,
+    "MaxRuleRetries": 2,
+    "RecentJournalEntries": 10,
+    "MinCandidates": 20,
+    "MaxCandidates": 30,
+    "MaxTokensPerReview": 200000
+  }
+}

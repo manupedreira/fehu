@@ -6,7 +6,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
-	"github.com/manupedreira/fehu/internal/config"
+	"github.com/manupedreira/fehu/internal/configtest"
 	"github.com/manupedreira/fehu/internal/ledger"
 	"github.com/manupedreira/fehu/internal/universe"
 )
@@ -83,7 +83,7 @@ func (f *fixture) hold(id string, quantity int64, at time.Time) {
 func (f *fixture) input(kind ReviewKind) Input {
 	return Input{
 		State: f.state, Instruments: f.instruments, Quotes: f.quotes,
-		Filter: universe.DefaultFilter(), BenchmarkCountryWeightsPct: map[string]float64{"US": 5, "ES": 1},
+		Filter: configtest.StandardFilter(), BenchmarkCountryWeightsPct: map[string]float64{"US": 5, "ES": 1},
 		Now: now, Location: madrid, ReviewKind: kind,
 	}
 }
@@ -113,7 +113,7 @@ func assertRejected(t *testing.T, decision Decision, code string) {
 }
 
 func evaluate(f *fixture, kind ReviewKind, orders ...Order) []Decision {
-	return New(config.Default()).Evaluate(f.input(kind), orders)
+	return New(configtest.Standard()).Evaluate(f.input(kind), orders)
 }
 
 func TestModestPurchaseIsAccepted(t *testing.T) {
@@ -256,12 +256,12 @@ func TestScheduledReviewsLeaveTheReserveToExtraordinaryOnes(t *testing.T) {
 
 	scheduled := f.input(Scheduled)
 	scheduled.ScheduledTradesToday = 3
-	got := New(config.Default()).Evaluate(scheduled, []Order{buy("A", 1)})
+	got := New(configtest.Standard()).Evaluate(scheduled, []Order{buy("A", 1)})
 	assertRejected(t, got[0], CodeQuotaScheduled)
 
 	extraordinary := f.input(Extraordinary)
 	extraordinary.ScheduledTradesToday = 3
-	got = New(config.Default()).Evaluate(extraordinary, []Order{buy("A", 1)})
+	got = New(configtest.Standard()).Evaluate(extraordinary, []Order{buy("A", 1)})
 	if !got[0].Accepted() {
 		t.Fatalf("an extraordinary review may use the reserve: %+v", got[0].Violations)
 	}

@@ -37,16 +37,18 @@ It runs on its own, on a schedule, acts like a person who invests for a living, 
 
 ## Configuration
 
-Everything personal lives outside the repository, in configuration generated on first run and in `.env`:
+`fehu` has no built-in mandate. Everything personal is defined by you, in `config.json` and `universe.json`, which are never committed. The program refuses to start without them. Secrets go in `.env`.
+
+You define:
 
 - the budget: initial capital, recurring deposits and their schedule
-- the broker profile: fees, markets, currencies, order types
-- the risk appetite, return target and time horizon
+- the risk appetite, the return target and the time horizon
 - the trade and alert limits per day
 - the universe: markets, instrument types, allow list and deny list
+- the broker profile (fees, currencies) and the tax jurisdiction
 - the LLM provider and the data provider, with their keys
 
-Broker and tax-jurisdiction profiles are plain data, so supporting another broker or country means adding a profile, not changing code.
+Start from [`examples/`](examples/README.md). Broker and tax-jurisdiction values are plain data, so supporting another broker or country means changing configuration, not code.
 
 ## Status
 

@@ -1,21 +1,22 @@
 package config
 
 import (
+	"bytes"
+	"encoding/json"
 	"errors"
 	"fmt"
-	"math"
+	"io/fs"
+	"os"
+	"regexp"
 	"time"
 )
+
+var ErrNotFound = errors.New("configuration file not found")
 
 type FeeSchedule struct {
 	Fixed float64
 	Rate  float64
 	Cap   float64
-}
-
-type VolatilityBand struct {
-	RiskClass int
-	UpToPct   float64
 }
 
 type Mandate struct {
@@ -35,7 +36,6 @@ type Risk struct {
 	HighRiskFromClass          int
 	MaxSectorPct               float64
 	CountryPointsOverBenchmark float64
-	VolatilityBands            []VolatilityBand
 }
 
 type TradeQuota struct {
@@ -76,7 +76,7 @@ type Triggers struct {
 }
 
 type Recovery struct {
-	MaxMissedReviewAge time.Duration
+	MaxMissedReviewAgeMinutes int
 }
 
 type Agent struct {
@@ -102,61 +102,9 @@ type Config struct {
 	Agent        Agent
 }
 
-func Default() Config {
+func WithTechnicalDefaults() Config {
 	return Config{
-		Timezone:     "Europe/Madrid",
-		BaseCurrency: "EUR",
-		Mandate: Mandate{
-			MonthlyDeposit:                  1000,
-			MinAnnualReturnPct:              9,
-			MaxCashPctBeforeJustification:   20,
-			InvestDepositWithinBusinessDays: 5,
-			IdleBusinessDaysBeforeAlert:     10,
-			IdleBenchmarkMovePct:            3,
-		},
-		Risk: Risk{
-			MaxPortfolioRiskClass:      4,
-			MaxPositionPct:             10,
-			MaxHighRiskPositionPct:     5,
-			HighRiskFromClass:          6,
-			MaxSectorPct:               30,
-			CountryPointsOverBenchmark: 15,
-			VolatilityBands: []VolatilityBand{
-				{1, 0.5}, {2, 5}, {3, 12}, {4, 20}, {5, 30}, {6, 80}, {7, math.Inf(1)},
-			},
-		},
-		TradeQuota: TradeQuota{MaxPerDay: 5, MaxScheduled: 3},
-		Costs: Costs{
-			Brokerage:                  FeeSchedule{Fixed: 3, Rate: 0.001, Cap: 20},
-			ReducedBrokerage:           &FeeSchedule{Fixed: 1.5, Rate: 0.0005, Cap: 20},
-			UseReducedBrokerage:        false,
-			ReducedBrokerageFromTrades: 15,
-			BrokerageCapBelowAmount:    50_000,
-			FXConversionRate:           0.005,
-			SimulatedSlippageRate:      0.0005,
-		},
-		Withholding: Withholding{
-			SpanishRate: 0.19,
-			ByCountry: map[string]float64{
-				"ES": 0.19, "US": 0.15, "UK": 0, "DE": 0.26375,
-				"FR": 0.25, "NL": 0.15, "IT": 0.26, "PT": 0.25,
-			},
-		},
-		Schedule: Schedule{
-			MorningReport:       "08:00",
-			Reviews:             []string{"08:30", "15:00", "22:30"},
-			WatcherFrom:         "09:00",
-			WatcherTo:           "22:00",
-			WatcherEveryMinutes: 10,
-			WeeklyScreening:     "SUN 22:00",
-		},
-		Triggers: Triggers{
-			PositionMovePct:     5,
-			PositionMoveStdDevs: 3,
-			BenchmarkMovePct:    3,
-			NewsSeverityLevel:   3,
-		},
-		Recovery: Recovery{MaxMissedReviewAge: 2 * time.Hour},
+		Recovery: Recovery{MaxMissedReviewAgeMinutes: 120},
 		Agent: Agent{
 			MaxSchemaRetries:     2,
 			MaxRuleRetries:       2,
@@ -168,6 +116,33 @@ func Default() Config {
 	}
 }
 
+func (c Config) MaxMissedReviewAge() time.Duration {
+	return time.Duration(c.Recovery.MaxMissedReviewAgeMinutes) * time.Minute
+}
+
+func Load(path string) (Config, error) {
+	data, err := os.ReadFile(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return Config{}, fmt.Errorf("%w: %s", ErrNotFound, path)
+	}
+	if err != nil {
+		return Config{}, fmt.Errorf("read configuration: %w", err)
+	}
+
+	cfg := WithTechnicalDefaults()
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&cfg); err != nil {
+		return Config{}, fmt.Errorf("parse configuration %s: %w", path, err)
+	}
+	if err := cfg.Validate(); err != nil {
+		return Config{}, fmt.Errorf("invalid configuration %s: %w", path, err)
+	}
+	return cfg, nil
+}
+
+var clock = regexp.MustCompile(`^([01]\d|2[0-3]):[0-5]\d$`)
+
 func (c Config) Validate() error {
 	var errs []error
 	check := func(ok bool, format string, args ...any) {
@@ -176,32 +151,51 @@ func (c Config) Validate() error {
 		}
 	}
 
-	if _, err := time.LoadLocation(c.Timezone); err != nil {
+	if c.Timezone == "" {
+		errs = append(errs, errors.New("timezone is required"))
+	} else if _, err := time.LoadLocation(c.Timezone); err != nil {
 		errs = append(errs, fmt.Errorf("timezone: %w", err))
 	}
-	check(c.Mandate.MonthlyDeposit > 0, "mandate.monthlyDeposit must be positive")
-	check(c.TradeQuota.MaxPerDay > 0, "tradeQuota.maxPerDay must be positive")
-	check(c.TradeQuota.MaxScheduled > 0 && c.TradeQuota.MaxScheduled < c.TradeQuota.MaxPerDay,
-		"tradeQuota.maxScheduled must be between 1 and maxPerDay-1 to leave a reserve")
+	check(c.BaseCurrency != "", "baseCurrency is required")
+
+	check(c.Mandate.MonthlyDeposit >= 0, "mandate.monthlyDeposit cannot be negative")
+	check(c.Mandate.BenchmarkISIN != "", "mandate.benchmarkISIN is required")
+	check(c.Mandate.MaxCashPctBeforeJustification > 0, "mandate.maxCashPctBeforeJustification is required")
+
 	check(c.Risk.MaxPortfolioRiskClass >= 1 && c.Risk.MaxPortfolioRiskClass <= 7,
 		"risk.maxPortfolioRiskClass must be within 1..7")
+	check(c.Risk.MaxPositionPct > 0, "risk.maxPositionPct is required")
+	check(c.Risk.MaxHighRiskPositionPct > 0, "risk.maxHighRiskPositionPct is required")
 	check(c.Risk.MaxHighRiskPositionPct <= c.Risk.MaxPositionPct,
 		"risk.maxHighRiskPositionPct cannot exceed maxPositionPct")
-	check(c.Agent.MinCandidates <= c.Agent.MaxCandidates, "agent candidate range is inverted")
-	check(len(c.Schedule.Reviews) > 0, "schedule.reviews must not be empty")
+	check(c.Risk.HighRiskFromClass >= 1 && c.Risk.HighRiskFromClass <= 7,
+		"risk.highRiskFromClass must be within 1..7")
+	check(c.Risk.MaxSectorPct > 0, "risk.maxSectorPct is required")
 
-	for i, band := range c.Risk.VolatilityBands {
-		check(band.RiskClass == i+1, "risk.volatilityBands[%d] must be class %d", i, i+1)
-		if i > 0 {
-			check(band.UpToPct > c.Risk.VolatilityBands[i-1].UpToPct,
-				"risk.volatilityBands must be ascending at index %d", i)
-		}
-	}
-	check(len(c.Risk.VolatilityBands) == 7, "risk.volatilityBands must define the 7 classes")
+	check(c.TradeQuota.MaxPerDay > 0, "tradeQuota.maxPerDay is required")
+	check(c.TradeQuota.MaxScheduled > 0 && c.TradeQuota.MaxScheduled < c.TradeQuota.MaxPerDay,
+		"tradeQuota.maxScheduled must be between 1 and maxPerDay-1 to leave a reserve")
 
+	check(c.Costs.Brokerage.Fixed >= 0 && c.Costs.Brokerage.Rate >= 0, "costs.brokerage is invalid")
+	check(c.Costs.FXConversionRate >= 0, "costs.fxConversionRate cannot be negative")
+	check(len(c.Withholding.ByCountry) > 0, "withholding.byCountry is required")
 	for country, rate := range c.Withholding.ByCountry {
 		check(rate >= 0 && rate <= 1, "withholding rate for %s must be within 0..1", country)
 	}
+
+	check(len(c.Schedule.Reviews) > 0, "schedule.reviews must not be empty")
+	for _, review := range c.Schedule.Reviews {
+		check(clock.MatchString(review), "schedule.reviews entry %q must be HH:MM", review)
+	}
+	check(clock.MatchString(c.Schedule.MorningReport), "schedule.morningReport must be HH:MM")
+	check(clock.MatchString(c.Schedule.WatcherFrom), "schedule.watcherFrom must be HH:MM")
+	check(clock.MatchString(c.Schedule.WatcherTo), "schedule.watcherTo must be HH:MM")
+	check(c.Schedule.WatcherEveryMinutes > 0, "schedule.watcherEveryMinutes is required")
+
+	check(c.Triggers.NewsSeverityLevel >= 1 && c.Triggers.NewsSeverityLevel <= 3,
+		"triggers.newsSeverityLevel must be within 1..3")
+
+	check(c.Agent.MinCandidates <= c.Agent.MaxCandidates, "agent candidate range is inverted")
 
 	return errors.Join(errs...)
 }

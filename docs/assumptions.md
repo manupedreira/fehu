@@ -1,26 +1,53 @@
-# Assumptions to verify
+# Assumptions
 
-All of them are configurable in `internal/config`. None is a hidden constant.
+This file lists what the system assumes about the world and about its own behaviour. It does not list choices that belong to the user. Those are never assumed: the user defines them in the configuration file, and `fehu` refuses to start without them (see [Defined by the user](#defined-by-the-user)).
 
-| Topic | v1 assumption | What to confirm | Status |
-|---|---|---|---|
-| Markets | Continuous Market, Xetra, Euronext Paris, Amsterdam and Lisbon, Milan, London, NYSE and Nasdaq | The exact list at the broker | Pending |
-| Reduced tariff | Not applied: 1.5 + 0.05% from 15 trades | Whether trades are counted per month or per quarter | Pending |
-| Currency exchange | Cash is always EUR. Every trade or dividend in another currency pays 0.5% | Whether the broker converts automatically on every trade and dividend | Pending |
-| ETFs with no purchase fee | Empty ISIN list | What remains valid in 2027 after the promotion that ends on 31/12/2026 | Pending |
-| Source withholding | The table in `config.Withholding.ByCountry` | Rates by country | Pending |
-| Spanish withholding | 19% on foreign dividends | The exact calculation base | Pending |
-| Brokerage fee in foreign currency | The fee is computed in the trade currency and converted at the trade FX rate, with no extra conversion spread. The 0.5% applies to the trade principal only | Whether the broker also charges the spread on the fee | Pending |
-| Brokerage cap | 20 per trade, only below 50,000 | Behaviour at 50,000 and above | Pending |
-| Spanish withholding on foreign dividends | 19% of the gross amount, in addition to the source withholding, and none on Spanish dividends | How the broker credits the double taxation deduction | Pending |
-| Stock splits | Only integer ratios that leave no fractional lot; others are rejected | How the broker settles fractions (cash in lieu) | Pending |
-| Concentration base | Position, sector and country weights are measured against the total portfolio value, cash included. The average risk class is measured against the invested amount only | Whether sector and country limits should use the invested amount instead. Decided on 2 Dec 2026 to keep the total as the base: an invested base would block the first purchase of an empty portfolio, and the 20% cash rule already limits idle cash | Decided |
-| Country limit | Applies to single stocks only. ETFs and ETNs have no country or sector, so they are exempt from those two limits | How to treat the country exposure of a global ETF | Open |
-| Sales and the rules | A sale is only checked against shares held and the trade quota. It is never blocked by concentration or universe limits, so a position can always be reduced | None | Decided |
-| Volatility history | At least 60 daily returns are needed; fewer raises an error and the instrument gets no risk class | Whether to fall back to the KID SRI for new listings | Open |
-| Fractions | Not allowed | Whether the broker allows them | Pending |
-| Settlement | Not modelled; sale proceeds are available at once | When sale proceeds become usable | Pending |
-| Market data latency | Free or short-delay plan, recorded as a known bias | Measured delay before phase F3 | Pending |
-| Remote report access | Read-only over a private network (Tailscale) | Whether to run it through nawdd | Open |
-| Data provider | EODHD, provisional | The live test in `docs/data-providers.md` | Pending |
-| Benchmark ETF | Not chosen | A global UCITS ACWI-type ETF, ISIN in the configuration | Pending |
+## Engine behaviour
+
+| Topic | Assumption | Status |
+|---|---|---|
+| Concentration base | Position, sector and country weights are measured against the total portfolio value, cash included. The average risk class is measured against the invested amount only. An invested base would block the first purchase of an empty portfolio, and the idle-cash rule already limits cash | Decided |
+| Country and sector limits | They apply to single stocks and sectors. ETFs and ETNs have no country or sector and are exempt | Open: how to treat the country exposure of a global ETF |
+| Sales and the rules | A sale is only checked against shares held and the trade quota. It is never blocked by concentration or universe limits, so a position can always be reduced | Decided |
+| Volatility history | At least 60 daily returns are needed. With fewer, the instrument gets no risk class and cannot be bought | Open: fall back to the KID SRI for new listings |
+| Risk scale | The PRIIPs volatility bands are a fixed standard, not a preference | Decided |
+| Fractions | Whole shares only | Verify with the broker |
+| Stock splits | Only integer ratios that leave no fractional lot are applied; the rest are rejected | Verify how the broker settles fractions |
+| Settlement | Not modelled: sale proceeds are available at once | Verify with the broker |
+| Market data latency | Delayed quotes make simulated fills optimistic. The delay of the chosen provider is measured and recorded as a known bias | Measure before phase F3 |
+
+## Broker mechanics
+
+These values are data of a broker profile. The shipped example is ING's Orange Broker (Spain) and every value is editable. Confirm them with the broker you actually use.
+
+| Topic | Assumption |
+|---|---|
+| Reduced tariff | Off by default. Whether the trade count is per month or per quarter is not confirmed |
+| Foreign currency | Cash is held in the base currency and every trade or dividend in another currency pays the conversion rate once, on the principal |
+| Brokerage fee in foreign currency | Computed in the trade currency and converted at the trade FX rate, with no extra spread |
+| Brokerage cap | Applies only below a configured amount; behaviour above it is not confirmed |
+
+## Tax mechanics
+
+These values are data of a jurisdiction profile. The shipped example is Spain.
+
+| Topic | Assumption |
+|---|---|
+| Source withholding | A rate per country, from the configuration |
+| Home-country withholding | A flat rate on the gross amount of foreign dividends, in addition to the source withholding, and none on domestic dividends. How the double taxation deduction is credited is not modelled |
+| Realised gains | FIFO lots, as in Spanish personal income tax |
+
+## Defined by the user
+
+None of these has a default in the code. They are asked for when the program is set up and live in `config.json`, which is not committed.
+
+- The budget: initial capital, recurring deposits and their schedule.
+- The risk appetite: maximum average risk class, limits per position, per sector and per country.
+- The return target and the time horizon.
+- The number of trades and alerts per day, and how many trades are reserved for extraordinary reviews.
+- The universe: markets, instrument types, and the allow and deny lists by instrument, sector and country.
+- The benchmark instrument.
+- The broker profile and the tax jurisdiction.
+- The schedule of reviews and the watcher.
+- The LLM provider, the data provider and their keys.
+- How reports are reached from outside the home network.

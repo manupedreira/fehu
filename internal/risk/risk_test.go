@@ -4,8 +4,6 @@ import (
 	"errors"
 	"math"
 	"testing"
-
-	"github.com/manupedreira/fehu/internal/config"
 )
 
 func alternating(days int, move float64) []float64 {
@@ -49,7 +47,6 @@ func TestShortHistoryIsRejected(t *testing.T) {
 }
 
 func TestClassBoundaries(t *testing.T) {
-	bands := config.Default().Risk.VolatilityBands
 	cases := []struct {
 		volatility float64
 		want       int
@@ -58,7 +55,7 @@ func TestClassBoundaries(t *testing.T) {
 		{19.9, 4}, {20, 5}, {29.9, 5}, {30, 6}, {79.9, 6}, {80, 7}, {250, 7},
 	}
 	for _, c := range cases {
-		if got := Class(c.volatility, bands); got != c.want {
+		if got := Class(c.volatility); got != c.want {
 			t.Errorf("Class(%v) = %d, want %d", c.volatility, got, c.want)
 		}
 	}
@@ -69,7 +66,7 @@ func TestAlternatingSeriesIsClassFour(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := Class(vol, config.Default().Risk.VolatilityBands); got != 4 {
+	if got := Class(vol); got != 4 {
 		t.Errorf("class = %d, want 4 (volatility %.1f%%)", got, vol)
 	}
 }

@@ -41,13 +41,6 @@ type Filter struct {
 	DenyCountries  []string
 }
 
-func DefaultFilter() Filter {
-	return Filter{
-		Exchanges: []string{"MC", "XETRA", "PA", "AS", "LS", "MI", "LSE", "NYSE", "NASDAQ"},
-		Types:     []Type{Stock, ETF, ETC, ETN},
-	}
-}
-
 func LoadFilter(path string) (Filter, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {

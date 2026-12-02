@@ -1,6 +1,8 @@
 package main
 
 import (
+	"errors"
+	"flag"
 	"fmt"
 	"os"
 
@@ -8,10 +10,20 @@ import (
 )
 
 func main() {
-	cfg := config.Default()
-	if err := cfg.Validate(); err != nil {
-		fmt.Fprintln(os.Stderr, "invalid configuration:", err)
+	path := flag.String("config", "config.json", "path to the configuration file")
+	flag.Parse()
+
+	cfg, err := config.Load(*path)
+	if errors.Is(err, config.ErrNotFound) {
+		fmt.Fprintf(os.Stderr, "%v\nfehu has no built-in mandate: you define your own budget, risk and universe.\n"+
+			"Start from examples/config.example.json and see examples/README.md.\n", err)
 		os.Exit(1)
 	}
-	fmt.Println("fehu: configuration is valid")
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+
+	fmt.Printf("fehu: configuration is valid (maximum risk class %v, %d trades a day)\n",
+		cfg.Risk.MaxPortfolioRiskClass, cfg.TradeQuota.MaxPerDay)
 }

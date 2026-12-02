@@ -3,8 +3,6 @@ package risk
 import (
 	"errors"
 	"math"
-
-	"github.com/manupedreira/fehu/internal/config"
 )
 
 const (
@@ -13,6 +11,8 @@ const (
 )
 
 var ErrNotEnoughHistory = errors.New("not enough price history to estimate volatility")
+
+var priipsUpperBoundsPct = [...]float64{0.5, 5, 12, 20, 30, 80}
 
 func AnnualisedVolatilityPct(closes []float64) (float64, error) {
 	if len(closes) < minReturns+1 {
@@ -41,11 +41,11 @@ func AnnualisedVolatilityPct(closes []float64) (float64, error) {
 	return stdDev * math.Sqrt(tradingDaysPerYear) * 100, nil
 }
 
-func Class(volatilityPct float64, bands []config.VolatilityBand) int {
-	for _, band := range bands {
-		if volatilityPct < band.UpToPct {
-			return band.RiskClass
+func Class(volatilityPct float64) int {
+	for class, upperBound := range priipsUpperBoundsPct {
+		if volatilityPct < upperBound {
+			return class + 1
 		}
 	}
-	return bands[len(bands)-1].RiskClass
+	return len(priipsUpperBoundsPct) + 1
 }

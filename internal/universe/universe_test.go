@@ -14,7 +14,7 @@ func bank() Instrument {
 }
 
 func TestDefaultFilterAllowsASpanishStock(t *testing.T) {
-	if err := DefaultFilter().Check(bank()); err != nil {
+	if err := testFilter().Check(bank()); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -22,24 +22,24 @@ func TestDefaultFilterAllowsASpanishStock(t *testing.T) {
 func TestExchangeOutsideTheUniverseIsRejected(t *testing.T) {
 	i := bank()
 	i.Exchange = "SW"
-	if err := DefaultFilter().Check(i); err == nil {
+	if err := testFilter().Check(i); err == nil {
 		t.Fatal("expected a Swiss listing to be rejected")
 	}
 }
 
 func TestOnlyUCITSETFsAreAllowed(t *testing.T) {
 	etf := Instrument{ID: "SPY.US", ISIN: "US78462F1030", Exchange: "NYSE", Type: ETF, UCITS: false}
-	if err := DefaultFilter().Check(etf); err == nil {
+	if err := testFilter().Check(etf); err == nil {
 		t.Fatal("expected a US-domiciled ETF to be rejected")
 	}
 	etf.ISIN, etf.Exchange, etf.UCITS = "IE00B4L5Y983", "XETRA", true
-	if err := DefaultFilter().Check(etf); err != nil {
+	if err := testFilter().Check(etf); err != nil {
 		t.Fatalf("UCITS ETF should be allowed: %v", err)
 	}
 }
 
 func TestDenyListsWinOverEverythingElse(t *testing.T) {
-	f := DefaultFilter()
+	f := testFilter()
 	f.AllowISINs = []string{"ES0113900J37"}
 	f.DenySectors = []string{"Financials"}
 	if err := f.Check(bank()); err == nil {
@@ -48,7 +48,7 @@ func TestDenyListsWinOverEverythingElse(t *testing.T) {
 }
 
 func TestAllowListRestrictsToItsEntries(t *testing.T) {
-	f := DefaultFilter()
+	f := testFilter()
 	f.AllowISINs = []string{"ES0113900J37"}
 	if err := f.Check(bank()); err != nil {
 		t.Fatal(err)
@@ -75,5 +75,22 @@ func TestFilterLoadsFromJSON(t *testing.T) {
 	}
 	if len(f.DenyCountries) != 1 || f.DenyCountries[0] != "US" {
 		t.Fatalf("deny countries = %v", f.DenyCountries)
+	}
+}
+
+func testFilter() Filter {
+	return Filter{
+		Exchanges: []string{"MC", "XETRA", "PA", "AS", "LS", "MI", "LSE", "NYSE", "NASDAQ"},
+		Types:     []Type{Stock, ETF, ETC, ETN},
+	}
+}
+
+func TestShippedExampleLoads(t *testing.T) {
+	f, err := LoadFilter("../../examples/universe.example.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.Check(bank()); err != nil {
+		t.Fatalf("the example universe should allow a Spanish stock: %v", err)
 	}
 }

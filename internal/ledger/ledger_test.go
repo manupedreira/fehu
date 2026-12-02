@@ -10,7 +10,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
-	"github.com/manupedreira/fehu/internal/config"
+	"github.com/manupedreira/fehu/internal/configtest"
 	"github.com/manupedreira/fehu/internal/costs"
 )
 
@@ -32,7 +32,7 @@ func newHarness(t *testing.T) *harness {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { l.Close() })
-	return &harness{t: t, path: path, ledger: l, calc: costs.New(config.Default())}
+	return &harness{t: t, path: path, ledger: l, calc: costs.New(configtest.Standard())}
 }
 
 func dec(t *testing.T, value string) decimal.Decimal {

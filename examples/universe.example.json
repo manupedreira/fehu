@@ -1,0 +1,10 @@
+{
+  "Exchanges": ["MC", "XETRA", "PA", "AS", "LS", "MI", "LSE", "NYSE", "NASDAQ"],
+  "Types": ["STOCK", "ETF", "ETC", "ETN"],
+  "AllowISINs": [],
+  "DenyISINs": [],
+  "AllowSectors": [],
+  "DenySectors": [],
+  "AllowCountries": [],
+  "DenyCountries": []
+}

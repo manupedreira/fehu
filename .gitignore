@@ -11,3 +11,6 @@ backups/
 .venv/
 __pycache__/
 .DS_Store
+
+config.json
+universe.json

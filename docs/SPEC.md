@@ -4,6 +4,8 @@ _Original: 30 Nov 2026. Translated to English and updated 2 Dec 2026. Source of 
 
 > **Stack change:** the service is written in Go and the manager agent in Python (Claude as the model). Where earlier drafts said TypeScript, Zod, pnpm or Vitest, read Go, schema validation, `go test` and, for the agent, `pydantic`. See the README.
 
+> **The numbers in this specification are an example mandate.** The risk class of 4, the position, sector and country limits, the trade quota, the schedule and the universe describe the mandate the project started from. The program has no defaults for them: each user defines their own at setup. Fees and withholding rates are data of a broker and a jurisdiction profile.
+
 ## 0. Working conventions
 
 1. Read this document completely before writing code.

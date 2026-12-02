@@ -5,7 +5,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
-	"github.com/manupedreira/fehu/internal/config"
+	"github.com/manupedreira/fehu/internal/configtest"
 )
 
 func dec(t *testing.T, value string) decimal.Decimal {
@@ -25,7 +25,7 @@ func assertEqual(t *testing.T, name string, got decimal.Decimal, want string) {
 }
 
 func TestEURBuyFee(t *testing.T) {
-	calc := New(config.Default())
+	calc := New(configtest.Standard())
 	got, err := calc.Trade(TradeInput{Side: Buy, Quantity: 10, Price: dec(t, "50"), Currency: "EUR"})
 	if err != nil {
 		t.Fatal(err)
@@ -37,7 +37,7 @@ func TestEURBuyFee(t *testing.T) {
 }
 
 func TestUSDBuyPaysFXConversion(t *testing.T) {
-	calc := New(config.Default())
+	calc := New(configtest.Standard())
 	got, err := calc.Trade(TradeInput{
 		Side: Buy, Quantity: 10, Price: dec(t, "100"), Currency: "USD", FXRate: dec(t, "0.9"),
 	})
@@ -51,7 +51,7 @@ func TestUSDBuyPaysFXConversion(t *testing.T) {
 }
 
 func TestForeignTradeNeedsFXRate(t *testing.T) {
-	calc := New(config.Default())
+	calc := New(configtest.Standard())
 	_, err := calc.Trade(TradeInput{Side: Buy, Quantity: 1, Price: dec(t, "10"), Currency: "USD"})
 	if err == nil {
 		t.Fatal("expected an error without an FX rate")
@@ -59,7 +59,7 @@ func TestForeignTradeNeedsFXRate(t *testing.T) {
 }
 
 func TestBrokerageIsCappedBelowThreshold(t *testing.T) {
-	calc := New(config.Default())
+	calc := New(configtest.Standard())
 	got, err := calc.Trade(TradeInput{Side: Buy, Quantity: 200, Price: dec(t, "100"), Currency: "EUR"})
 	if err != nil {
 		t.Fatal(err)
@@ -68,7 +68,7 @@ func TestBrokerageIsCappedBelowThreshold(t *testing.T) {
 }
 
 func TestNoCommissionISINSkipsBuyFeeOnly(t *testing.T) {
-	cfg := config.Default()
+	cfg := configtest.Standard()
 	cfg.Costs.NoCommissionBuyISINs = []string{"IE00TEST0001"}
 	calc := New(cfg)
 
@@ -79,7 +79,7 @@ func TestNoCommissionISINSkipsBuyFeeOnly(t *testing.T) {
 }
 
 func TestReducedTariffIsOffByDefault(t *testing.T) {
-	cfg := config.Default()
+	cfg := configtest.Standard()
 	input := TradeInput{Side: Buy, Quantity: 10, Price: dec(t, "50"), Currency: "EUR", TradesInPeriod: 20}
 
 	base, _ := New(cfg).Trade(input)
@@ -91,7 +91,7 @@ func TestReducedTariffIsOffByDefault(t *testing.T) {
 }
 
 func TestUSDividendPaysBothWithholdings(t *testing.T) {
-	calc := New(config.Default())
+	calc := New(configtest.Standard())
 	got, err := calc.Dividend(DividendInput{
 		Country: "US", Currency: "USD", Quantity: 10, GrossPerShare: dec(t, "1"), FXRate: dec(t, "0.9"),
 	})
@@ -107,7 +107,7 @@ func TestUSDividendPaysBothWithholdings(t *testing.T) {
 }
 
 func TestSpanishDividendHasNoSecondWithholding(t *testing.T) {
-	calc := New(config.Default())
+	calc := New(configtest.Standard())
 	got, err := calc.Dividend(DividendInput{Country: "ES", Currency: "EUR", Quantity: 100, GrossPerShare: dec(t, "0.5")})
 	if err != nil {
 		t.Fatal(err)
@@ -117,7 +117,7 @@ func TestSpanishDividendHasNoSecondWithholding(t *testing.T) {
 }
 
 func TestUnknownCountryIsRejected(t *testing.T) {
-	calc := New(config.Default())
+	calc := New(configtest.Standard())
 	_, err := calc.Dividend(DividendInput{Country: "JP", Currency: "EUR", Quantity: 1, GrossPerShare: dec(t, "1")})
 	if err == nil {
 		t.Fatal("expected an error for a country without a configured rate")
